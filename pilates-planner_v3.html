@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f5f0ea">
+<title>Pilates Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --cream: #f5f0ea;
+    --sand: #e8dfd4;
+    --clay: #c4a882;
+    --earth: #8b6f4e;
+    --dark: #2c2218;
+    --white: #fdfaf7;
+    --accent: #5a7a6a;
+    --accent-light: #e8f0ec;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--dark);
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── PAGES ── */
+  .page {
+    position: absolute;
+    inset: 0;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    will-change: transform;
+  }
+  .page-1 { transform: translateX(0); z-index: 1; }
+  .page-2 { transform: translateX(100%); z-index: 2; }
+  .page-2.active { transform: translateX(0); }
+  .page-1.hidden { transform: translateX(-25%); }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--white);
+    padding: 50px 18px 12px;
+    border-bottom: 1px solid var(--sand);
+    flex-shrink: 0;
+  }
+  .header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+  .header h1 span {
+    display: block;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--earth);
+    margin-bottom: 2px;
+  }
+  .badge {
+    background: var(--accent);
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: none;
+    white-space: nowrap;
+  }
+  .badge.show { display: block; }
+
+  /* ── SEARCH ── */
+  .search-input {
+    width: 100%;
+    background: var(--cream);
+    border: 1.5px solid var(--sand);
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--dark);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--clay); }
+  .search-input::placeholder { color: var(--clay); }
+
+  /* ── FILTER ROWS ── */
+  .filter-area {
+    background: var(--white);
+    border-bottom: 1px solid var(--sand);
+    flex-shrink: 0;
+  }
+  .filter-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+  .filter-chips {
+    display: flex;
+    gap: 6px;
+    padding: 8px 18px;
+    width: max-content;
+  }
+  .chip {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid var(--sand);
+    background: transparent;
+    color: var(--earth);
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .chip:active { opacity: 0.7; }
+  .chip.active {
+    background: var(--dark);
+    border-color: var(--dark);
+    color: var(--white);
+  }
+  .chip.tag-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--white);
+  }
+  .filter-divider {
+    height: 1px;
+    background: var(--sand);
+    margin: 0 18px;
+  }
+
+  /* ── EXERCISE LIST ── */
+  .exercise-list {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 14px 100px;
+    scrollbar-width: none;
+  }
+  .exercise-list::-webkit-scrollbar { display: none; }
+
+  .group-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--clay);
+    padding: 12px 4px 5px;
+  }
+
+  .exercise-item {
+    display: flex;
+    align-items: center;
+    padding: 11px 14px;
+    background: var(--white);
+    border-radius: var(--radius);
+    margin-bottom: 5px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    box-shadow: 0 1px 3px rgba(44,34,24,0.06);
+    transition: all 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+    gap: 10px;
+  }
+  .exercise-item:active { transform: scale(0.985); }
+  .exercise-item.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .ex-info { flex: 1; min-width: 0; }
+  .ex-name {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--dark);
+  }
+  .exercise-item.selected .ex-name { font-weight: 500; }
+  .ex-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .ex-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--sand);
+    color: var(--earth);
+    font-weight: 500;
+  }
+  .exercise-item.selected .ex-tag {
+    background: rgba(90,122,106,0.15);
+    color: var(--accent);
+  }
+  .check-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--sand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .exercise-item.selected .check-icon {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-icon svg { display: none; }
+  .exercise-item.selected .check-icon svg { display: block; }
+
+  /* ── BOTTOM BAR ── */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    padding: 10px 14px 26px;
+    background: linear-gradient(to top, var(--cream) 75%, transparent);
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--dark); color: var(--white); }
+  .btn-secondary { background: var(--sand); color: var(--earth); }
+  .btn-danger { background: #fdecea; color: #c0392b; }
+  .btn-share { background: var(--accent); color: white; }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .btn:disabled:active { transform: none; }
+
+  /* ══ PÁGINA 2 ══ */
+  .plan-header {
+    background: var(--white);
+    padding: 50px 18px 12px;
+    border-bottom: 1px solid var(--sand);
+    flex-shrink: 0;
+  }
+  .plan-header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .plan-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+  .plan-header h2 span {
+    display: block;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--earth);
+    margin-bottom: 2px;
+  }
+  .btn-back {
+    background: var(--sand);
+    border: none;
+    border-radius: 10px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--earth);
+    cursor: pointer;
+  }
+  .btn-back:active { opacity: 0.7; }
+  .plan-count { font-size: 12px; color: var(--clay); margin-top: 4px; }
+
+  .plan-list {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 14px 120px;
+    scrollbar-width: none;
+  }
+  .plan-list::-webkit-scrollbar { display: none; }
+
+  .plan-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+    background: var(--white);
+    border-radius: var(--radius);
+    margin-bottom: 5px;
+    box-shadow: 0 1px 3px rgba(44,34,24,0.06);
+    transition: opacity 0.2s;
+  }
+  .plan-item.dragging { opacity: 0.45; transform: scale(1.02); }
+  .drag-handle {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    cursor: grab;
+    padding: 4px 2px;
+    flex-shrink: 0;
+  }
+  .drag-handle span {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: var(--clay);
+    border-radius: 2px;
+  }
+  .plan-num {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--clay);
+    width: 18px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .plan-info { flex: 1; min-width: 0; }
+  .plan-name { font-size: 14px; line-height: 1.3; }
+  .plan-meta { font-size: 10px; color: var(--clay); margin-top: 2px; }
+  .delete-btn {
+    background: none;
+    border: none;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--clay);
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .delete-btn:active { color: #c0392b; }
+
+  .plan-bottom {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    padding: 10px 14px 26px;
+    background: linear-gradient(to top, var(--cream) 75%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 10;
+  }
+  .plan-actions-row { display: flex; gap: 8px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 50px 24px;
+    color: var(--clay);
+  }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
+
+  .no-results {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--clay);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ PÁGINA 1 ══ -->
+  <div class="page page-1" id="page1">
+
+    <div class="header">
+      <div class="header-row">
+        <h1><span>Pilates Clássico</span>Exercícios</h1>
+        <div class="badge" id="badge">0</div>
+      </div>
+      <input class="search-input" type="search" placeholder="Buscar exercício..." id="searchInput" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+
+    <div class="filter-area">
+      <!-- Níveis -->
+      <div class="filter-scroll">
+        <div class="filter-chips" id="levelTabs"></div>
+      </div>
+      <div class="filter-divider"></div>
+      <!-- Equipamentos -->
+      <div class="filter-scroll">
+        <div class="filter-chips" id="equipTabs"></div>
+      </div>
+      <div class="filter-divider"></div>
+      <!-- Tags -->
+      <div class="filter-scroll">
+        <div class="filter-chips" id="tagChips"></div>
+      </div>
+    </div>
+
+    <div class="exercise-list" id="exerciseList"></div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" id="clearSelBtn" disabled onclick="clearSelection()">Limpar</button>
+      <button class="btn btn-primary" id="confirmBtn" disabled onclick="goToPage2()">Montar aula →</button>
+    </div>
+  </div>
+
+  <!-- ══ PÁGINA 2 ══ -->
+  <div class="page page-2" id="page2">
+    <div class="plan-header">
+      <div class="plan-header-row">
+        <h2><span>Sua aula</span>Planejamento</h2>
+        <button class="btn-back" onclick="goBack()">← Exercícios</button>
+      </div>
+      <div class="plan-count" id="planCount">0 exercícios</div>
+    </div>
+
+    <div class="plan-list" id="planList"></div>
+
+    <div class="plan-bottom">
+      <div class="plan-actions-row">
+        <button class="btn btn-secondary" style="flex:1" onclick="goBack()">+ Adicionar</button>
+        <button class="btn btn-danger" style="flex:1" onclick="clearAll()">🗑 Limpar tudo</button>
+      </div>
+      <button class="btn btn-share" onclick="shareList()">Compartilhar lista</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DADOS — extraídos do caderno
+// ══════════════════════════════════════════
+// tags possíveis:
+//   nível: "básico", "intermediário", "avançado"
+//   equipamento: "mat", "reformer", "cadillac", "high chair", "wunda chair",
+//                "ladder barrel", "spine corrector", "magic circle",
+//                "arm weights", "arm chair", "foot corrector", "bean bag"
+//   foco: "core", "coluna", "membros inferiores", "membros superiores",
+//         "respiração", "equilíbrio", "flexibilidade", "extensão",
+//         "rotação", "postura", "pés"
+
+const EXERCISES = [
+
+  // ── MAT BÁSICO ──
+  { name: "Hundred", equip: "Mat", nivel: "Básico", tags: ["core","respiração","mat"] },
+  { name: "Roll Up", equip: "Mat", nivel: "Básico", tags: ["coluna","flexibilidade","mat"] },
+  { name: "Single Leg Circle", equip: "Mat", nivel: "Básico", tags: ["membros inferiores","core","mat"] },
+  { name: "Roll Back", equip: "Mat", nivel: "Básico", tags: ["coluna","core","mat"] },
+  { name: "Rolling Like a Ball", equip: "Mat", nivel: "Básico", tags: ["coluna","core","mat"] },
+  { name: "Single Leg Stretch", equip: "Mat", nivel: "Básico", tags: ["core","membros inferiores","mat"] },
+  { name: "Double Leg Stretch", equip: "Mat", nivel: "Básico", tags: ["core","membros inferiores","mat"] },
+  { name: "Scissors", equip: "Mat", nivel: "Básico", tags: ["core","membros inferiores","mat"] },
+  { name: "Spine Stretch Forward", equip: "Mat", nivel: "Básico", tags: ["coluna","flexibilidade","mat"] },
+
+  // ── MAT INTERMEDIÁRIO ──
+  { name: "Hundred (c/ angulação)", equip: "Mat", nivel: "Intermediário", tags: ["core","respiração","mat"] },
+  { name: "Roll Up", equip: "Mat", nivel: "Intermediário", tags: ["coluna","flexibilidade","mat"] },
+  { name: "The One Leg Circle", equip: "Mat", nivel: "Intermediário", tags: ["membros inferiores","core","mat"] },
+  { name: "Rolling Like a Ball", equip: "Mat", nivel: "Intermediário", tags: ["coluna","core","mat"] },
+  { name: "Single Leg Stretch", equip: "Mat", nivel: "Intermediário", tags: ["core","membros inferiores","mat"] },
+  { name: "Double Leg Stretch", equip: "Mat", nivel: "Intermediário", tags: ["core","membros inferiores","mat"] },
+  { name: "Scissors", equip: "Mat", nivel: "Intermediário", tags: ["core","membros inferiores","mat"] },
+  { name: "Lower Lift", equip: "Mat", nivel: "Intermediário", tags: ["core","membros inferiores","mat"] },
+  { name: "Criss Cross", equip: "Mat", nivel: "Intermediário", tags: ["core","rotação","mat"] },
+  { name: "Spine Stretch Forward", equip: "Mat", nivel: "Intermediário", tags: ["coluna","flexibilidade","mat"] },
+  { name: "Open Leg Rocker", equip: "Mat", nivel: "Intermediário", tags: ["coluna","equilíbrio","mat"] },
+  { name: "Corkscrew", equip: "Mat", nivel: "Intermediário", tags: ["core","rotação","mat"] },
+  { name: "The Saw", equip: "Mat", nivel: "Intermediário", tags: ["coluna","rotação","mat"] },
+  { name: "Neck Curl", equip: "Mat", nivel: "Intermediário", tags: ["core","coluna","mat"] },
+  { name: "Single Leg Kicks", equip: "Mat", nivel: "Intermediário", tags: ["extensão","membros inferiores","mat"] },
+  { name: "Double Leg Kicks", equip: "Mat", nivel: "Intermediário", tags: ["extensão","membros inferiores","mat"] },
+  { name: "Neck Pull", equip: "Mat", nivel: "Intermediário", tags: ["coluna","core","mat"] },
+  { name: "Side Kicks", equip: "Mat", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","mat"] },
+  { name: "Teaser", equip: "Mat", nivel: "Intermediário", tags: ["core","equilíbrio","mat"] },
+  { name: "The Seal", equip: "Mat", nivel: "Intermediário", tags: ["coluna","core","mat"] },
+
+  // ── MAT AVANÇADO ──
+  { name: "Hundred", equip: "Mat", nivel: "Avançado", tags: ["core","respiração","mat"] },
+  { name: "Roll Up", equip: "Mat", nivel: "Avançado", tags: ["coluna","flexibilidade","mat"] },
+  { name: "Roll Over", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "The One Leg Circle", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","core","mat"] },
+  { name: "Rolling Like a Ball", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "Single Leg Stretch", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Double Leg Stretch", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Single Straight Leg Stretch", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Double Straight Leg Stretch", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Criss Cross", equip: "Mat", nivel: "Avançado", tags: ["core","rotação","mat"] },
+  { name: "Spine Stretch Forward", equip: "Mat", nivel: "Avançado", tags: ["coluna","flexibilidade","mat"] },
+  { name: "Open Leg Rocker", equip: "Mat", nivel: "Avançado", tags: ["coluna","equilíbrio","mat"] },
+  { name: "Corkscrew", equip: "Mat", nivel: "Avançado", tags: ["core","rotação","mat"] },
+  { name: "The Saw", equip: "Mat", nivel: "Avançado", tags: ["coluna","rotação","mat"] },
+  { name: "Swan Dive", equip: "Mat", nivel: "Avançado", tags: ["extensão","coluna","mat"] },
+  { name: "Single Leg Kick", equip: "Mat", nivel: "Avançado", tags: ["extensão","membros inferiores","mat"] },
+  { name: "Double Leg Kick", equip: "Mat", nivel: "Avançado", tags: ["extensão","membros inferiores","mat"] },
+  { name: "Neck Pull", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "Scissors", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Bicycle", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Shoulder Bridge", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","core","mat"] },
+  { name: "Spine Twist", equip: "Mat", nivel: "Avançado", tags: ["rotação","coluna","mat"] },
+  { name: "Jackknife", equip: "Mat", nivel: "Avançado", tags: ["core","coluna","mat"] },
+  { name: "Side Kicks — Bicycle", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","equilíbrio","mat"] },
+  { name: "Side Kicks — Beats", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","equilíbrio","mat"] },
+  { name: "Side Kicks — Inner Thigh", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","equilíbrio","mat"] },
+  { name: "Teaser 1", equip: "Mat", nivel: "Avançado", tags: ["core","equilíbrio","mat"] },
+  { name: "Teaser 2", equip: "Mat", nivel: "Avançado", tags: ["core","equilíbrio","mat"] },
+  { name: "Teaser 3", equip: "Mat", nivel: "Avançado", tags: ["core","equilíbrio","mat"] },
+  { name: "Hip Circle", equip: "Mat", nivel: "Avançado", tags: ["core","equilíbrio","mat"] },
+  { name: "Boomerang", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "Swimming", equip: "Mat", nivel: "Avançado", tags: ["extensão","core","mat"] },
+  { name: "Leg Pull Down", equip: "Mat", nivel: "Avançado", tags: ["core","membros inferiores","mat"] },
+  { name: "Leg Pull Up", equip: "Mat", nivel: "Avançado", tags: ["core","membros superiores","mat"] },
+  { name: "Side Kick Kneeling", equip: "Mat", nivel: "Avançado", tags: ["membros inferiores","equilíbrio","mat"] },
+  { name: "Side Bend / Mermaid", equip: "Mat", nivel: "Avançado", tags: ["coluna","flexibilidade","mat"] },
+  { name: "Snake / Twist", equip: "Mat", nivel: "Avançado", tags: ["rotação","coluna","mat"] },
+  { name: "The Seal", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "The Crab", equip: "Mat", nivel: "Avançado", tags: ["coluna","core","mat"] },
+  { name: "Rocking", equip: "Mat", nivel: "Avançado", tags: ["extensão","coluna","mat"] },
+  { name: "Control Balance", equip: "Mat", nivel: "Avançado", tags: ["equilíbrio","core","mat"] },
+  { name: "The Push Up", equip: "Mat", nivel: "Avançado", tags: ["membros superiores","core","mat"] },
+
+  // ── REFORMER BÁSICO ──
+  { name: "Footwork — Toes", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","postura","reformer"] },
+  { name: "Footwork — Arches", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Footwork — Heels", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Footwork — Tendon Stretch", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Hundred", equip: "Reformer", nivel: "Básico", tags: ["core","respiração","reformer"] },
+  { name: "Leg Circle and Frog", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","core","reformer"] },
+  { name: "Stomach Massage — Round", equip: "Reformer", nivel: "Básico", tags: ["core","coluna","flexibilidade","reformer"] },
+  { name: "Stomach Massage — Hands Back", equip: "Reformer", nivel: "Básico", tags: ["core","coluna","reformer"] },
+  { name: "Stomach Massage — Reaching / Reach Up", equip: "Reformer", nivel: "Básico", tags: ["core","coluna","extensão","reformer"] },
+  { name: "Short Box — Round / Hug", equip: "Reformer", nivel: "Básico", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Flat", equip: "Reformer", nivel: "Básico", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Side to Side", equip: "Reformer", nivel: "Básico", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Tree", equip: "Reformer", nivel: "Básico", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Long Stretch Series — Elephant", equip: "Reformer", nivel: "Básico", tags: ["coluna","flexibilidade","core","reformer"] },
+  { name: "Knee Stretch — Round", equip: "Reformer", nivel: "Básico", tags: ["coluna","core","reformer"] },
+  { name: "Knee Stretch — Arch", equip: "Reformer", nivel: "Básico", tags: ["coluna","extensão","reformer"] },
+  { name: "Knee Stretch — Knees Off", equip: "Reformer", nivel: "Básico", tags: ["core","equilíbrio","reformer"] },
+  { name: "Running", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Pelvic Lift", equip: "Reformer", nivel: "Básico", tags: ["membros inferiores","core","reformer"] },
+
+  // ── REFORMER INTERMEDIÁRIO ──
+  { name: "Footwork (4 variações)", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","postura","reformer"] },
+  { name: "The Hundred", equip: "Reformer", nivel: "Intermediário", tags: ["core","respiração","reformer"] },
+  { name: "Short Spine Massage", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","core","reformer"] },
+  { name: "Coordination", equip: "Reformer", nivel: "Intermediário", tags: ["core","membros inferiores","reformer"] },
+  { name: "Swan on the Barrel", equip: "Reformer", nivel: "Intermediário", tags: ["extensão","coluna","reformer"] },
+  { name: "Pulling Straps 1", equip: "Reformer", nivel: "Intermediário", tags: ["membros superiores","extensão","reformer"] },
+  { name: "T Pull 1", equip: "Reformer", nivel: "Intermediário", tags: ["membros superiores","postura","reformer"] },
+  { name: "Backstroke", equip: "Reformer", nivel: "Intermediário", tags: ["membros superiores","coordenação","reformer"] },
+  { name: "Teaser 1", equip: "Reformer", nivel: "Intermediário", tags: ["core","equilíbrio","reformer"] },
+  { name: "Short Box — Round", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Flat Back", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Side to Side", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Twist and Reach", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Tree", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Long Stretch", equip: "Reformer", nivel: "Intermediário", tags: ["core","membros superiores","reformer"] },
+  { name: "Down Stretch", equip: "Reformer", nivel: "Intermediário", tags: ["extensão","coluna","reformer"] },
+  { name: "Up Stretch", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Elephant", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Stomach Massage — Round", equip: "Reformer", nivel: "Intermediário", tags: ["core","coluna","reformer"] },
+  { name: "Stomach Massage — Hands Back", equip: "Reformer", nivel: "Intermediário", tags: ["core","coluna","reformer"] },
+  { name: "Stomach Massage — Reach Up / Twist", equip: "Reformer", nivel: "Intermediário", tags: ["core","rotação","reformer"] },
+  { name: "Semi Circle", equip: "Reformer", nivel: "Intermediário", tags: ["coluna","membros inferiores","reformer"] },
+  { name: "Leg Circles and Frog", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","core","reformer"] },
+  { name: "Knees Series — Round", equip: "Reformer", nivel: "Intermediário", tags: ["core","coluna","reformer"] },
+  { name: "Knees Series — Arched", equip: "Reformer", nivel: "Intermediário", tags: ["extensão","coluna","reformer"] },
+  { name: "Knees Series — Knees Off", equip: "Reformer", nivel: "Intermediário", tags: ["core","equilíbrio","reformer"] },
+  { name: "Running", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Pelvic Lift", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","core","reformer"] },
+  { name: "Side Splits", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","flexibilidade","reformer"] },
+  { name: "Front Splits", equip: "Reformer", nivel: "Intermediário", tags: ["membros inferiores","flexibilidade","reformer"] },
+
+  // ── REFORMER AVANÇADO (blocos do caderno) ──
+  { name: "Footwork", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","postura","reformer"] },
+  { name: "Hundred", equip: "Reformer", nivel: "Avançado", tags: ["core","respiração","reformer"] },
+  { name: "Overhead", equip: "Reformer", nivel: "Avançado", tags: ["core","coluna","reformer"] },
+  { name: "Coordination", equip: "Reformer", nivel: "Avançado", tags: ["core","membros inferiores","reformer"] },
+  { name: "Rowing — Into the Sternum", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Rowing — 90°", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Rowing — From the Chest", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Rowing — From the Hips", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Rowing — Shaving", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Rowing — Hugging", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Swan", equip: "Reformer", nivel: "Avançado", tags: ["extensão","coluna","reformer"] },
+  { name: "Pulling Straps", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","extensão","reformer"] },
+  { name: "T Pull", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","postura","reformer"] },
+  { name: "Backstroke", equip: "Reformer", nivel: "Avançado", tags: ["membros superiores","reformer"] },
+  { name: "Teaser", equip: "Reformer", nivel: "Avançado", tags: ["core","equilíbrio","reformer"] },
+  { name: "Short Box — Round", equip: "Reformer", nivel: "Avançado", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Flat Back", equip: "Reformer", nivel: "Avançado", tags: ["coluna","core","reformer"] },
+  { name: "Short Box — Side to Side", equip: "Reformer", nivel: "Avançado", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Twist / Reach", equip: "Reformer", nivel: "Avançado", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Around the World", equip: "Reformer", nivel: "Avançado", tags: ["coluna","rotação","reformer"] },
+  { name: "Short Box — Tree — Twist / Side", equip: "Reformer", nivel: "Avançado", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Long Stretch", equip: "Reformer", nivel: "Avançado", tags: ["core","membros superiores","reformer"] },
+  { name: "Down Stretch", equip: "Reformer", nivel: "Avançado", tags: ["extensão","coluna","reformer"] },
+  { name: "Up Stretch Completo", equip: "Reformer", nivel: "Avançado", tags: ["coluna","flexibilidade","reformer"] },
+  { name: "Elephant — One Leg", equip: "Reformer", nivel: "Avançado", tags: ["coluna","equilíbrio","reformer"] },
+  { name: "Arabesque", equip: "Reformer", nivel: "Avançado", tags: ["equilíbrio","extensão","reformer"] },
+  { name: "Stomach Massage — Round", equip: "Reformer", nivel: "Avançado", tags: ["core","coluna","reformer"] },
+  { name: "Stomach Massage — Hands Back", equip: "Reformer", nivel: "Avançado", tags: ["core","coluna","reformer"] },
+  { name: "Stomach Massage — Reach Up / Twist", equip: "Reformer", nivel: "Avançado", tags: ["core","rotação","reformer"] },
+  { name: "Semi Circle", equip: "Reformer", nivel: "Avançado", tags: ["coluna","membros inferiores","reformer"] },
+  { name: "Leg Circles and Frog", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","core","reformer"] },
+  { name: "Knees Series — Round", equip: "Reformer", nivel: "Avançado", tags: ["core","coluna","reformer"] },
+  { name: "Knees Series — Arched", equip: "Reformer", nivel: "Avançado", tags: ["extensão","coluna","reformer"] },
+  { name: "Knees Series — Knees Off", equip: "Reformer", nivel: "Avançado", tags: ["core","equilíbrio","reformer"] },
+  { name: "Running", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","pés","reformer"] },
+  { name: "Pelvic Lift", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","core","reformer"] },
+  { name: "Side Splits", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","flexibilidade","reformer"] },
+  { name: "Front Splits", equip: "Reformer", nivel: "Avançado", tags: ["membros inferiores","flexibilidade","reformer"] },
+
+  // ── CADILLAC BÁSICO ──
+  { name: "Rolling Back", equip: "Cadillac", nivel: "Básico", tags: ["coluna","core","cadillac"] },
+  { name: "Leg Springs — Frog", equip: "Cadillac", nivel: "Básico", tags: ["membros inferiores","core","cadillac"] },
+  { name: "Leg Springs — Leg Circles", equip: "Cadillac", nivel: "Básico", tags: ["membros inferiores","core","cadillac"] },
+  { name: "Leg Springs — Walking", equip: "Cadillac", nivel: "Básico", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Beats", equip: "Cadillac", nivel: "Básico", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Frog", equip: "Cadillac", nivel: "Básico", tags: ["membros inferiores","cadillac"] },
+  { name: "Arm Springs — Arms Up and Down", equip: "Cadillac", nivel: "Básico", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Arm Springs — Arm Circles", equip: "Cadillac", nivel: "Básico", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Arm Springs — Triceps", equip: "Cadillac", nivel: "Básico", tags: ["membros superiores","cadillac"] },
+  { name: "Push Through — mobilidade / flexibilidade / força nútrea", equip: "Cadillac", nivel: "Básico", tags: ["coluna","flexibilidade","cadillac"] },
+  { name: "Monkey", equip: "Cadillac", nivel: "Básico", tags: ["coluna","flexibilidade","cadillac"] },
+  { name: "Traditional Endings — Breathing", equip: "Cadillac", nivel: "Básico", tags: ["respiração","cadillac"] },
+  { name: "Traditional Endings — Hanging Pull Up", equip: "Cadillac", nivel: "Básico", tags: ["membros superiores","postura","cadillac"] },
+
+  // ── CADILLAC INTERMEDIÁRIO ──
+  { name: "Rolling Back", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","core","cadillac"] },
+  { name: "Arm Springs — Up/Down", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Arm Springs — Small Circles", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","cadillac"] },
+  { name: "Arm Springs — Accent (c/ coordination)", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","cadillac"] },
+  { name: "Leg Springs — Leg Circles", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","core","cadillac"] },
+  { name: "Leg Springs — Walking", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Beats", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Frog", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Frog by 4", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Frog by 6", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Leg Springs — Bicycle", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","cadillac"] },
+  { name: "Push Through", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","flexibilidade","cadillac"] },
+  { name: "Press Side / Mermaid", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","rotação","cadillac"] },
+  { name: "Reverse Push Through", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","extensão","cadillac"] },
+  { name: "Tower", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","core","cadillac"] },
+  { name: "Teaser", equip: "Cadillac", nivel: "Intermediário", tags: ["core","equilíbrio","cadillac"] },
+  { name: "Monkey", equip: "Cadillac", nivel: "Intermediário", tags: ["coluna","flexibilidade","cadillac"] },
+  { name: "Shoulder Roll Down", equip: "Cadillac", nivel: "Intermediário", tags: ["postura","membros superiores","cadillac"] },
+  { name: "1st Part of the Flying Eagle", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","extensão","cadillac"] },
+  { name: "Chest Expansion", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Thigh Stretch", equip: "Cadillac", nivel: "Intermediário", tags: ["membros inferiores","flexibilidade","cadillac"] },
+
+  // ── FINALIZAÇÕES DO CADILLAC ──
+  { name: "Breathing (Finalização)", equip: "Cadillac", nivel: "Básico", tags: ["respiração","postura","cadillac"] },
+  { name: "Hanging Pull Up", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Spread Eagle", equip: "Cadillac", nivel: "Intermediário", tags: ["postura","extensão","cadillac"] },
+  { name: "Pull Ups", equip: "Cadillac", nivel: "Intermediário", tags: ["membros superiores","postura","cadillac"] },
+  { name: "Half Hanging", equip: "Cadillac", nivel: "Intermediário", tags: ["postura","membros superiores","cadillac"] },
+  { name: "Full Hanging", equip: "Cadillac", nivel: "Avançado", tags: ["postura","membros superiores","cadillac"] },
+
+  // ── HIGH CHAIR BÁSICO ──
+  { name: "Pumping", equip: "High Chair", nivel: "Básico", tags: ["membros inferiores","core","high chair"] },
+  { name: "Pumping One Leg", equip: "High Chair", nivel: "Básico", tags: ["membros inferiores","equilíbrio","high chair"] },
+  { name: "Going Up Front", equip: "High Chair", nivel: "Básico", tags: ["membros inferiores","equilíbrio","high chair"] },
+  { name: "Going Up Front One Arm", equip: "High Chair", nivel: "Básico", tags: ["membros inferiores","equilíbrio","membros superiores","high chair"] },
+
+  // ── HIGH CHAIR INTERMEDIÁRIO ──
+  { name: "Pumping", equip: "High Chair", nivel: "Intermediário", tags: ["membros inferiores","core","high chair"] },
+  { name: "Going Up Front / Control Balance Front", equip: "High Chair", nivel: "Intermediário", tags: ["equilíbrio","membros inferiores","high chair"] },
+  { name: "Going Up Side / Control Balance Side", equip: "High Chair", nivel: "Intermediário", tags: ["equilíbrio","membros inferiores","high chair"] },
+  { name: "Pump One Leg w/ Demi Point", equip: "High Chair", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","high chair"] },
+  { name: "Achilles Stretch", equip: "High Chair", nivel: "Intermediário", tags: ["membros inferiores","flexibilidade","high chair"] },
+  { name: "Press Up Front", equip: "High Chair", nivel: "Intermediário", tags: ["membros superiores","high chair"] },
+  { name: "Press Up Bottom", equip: "High Chair", nivel: "Intermediário", tags: ["membros superiores","high chair"] },
+  { name: "Press Up Back", equip: "High Chair", nivel: "Intermediário", tags: ["membros superiores","high chair"] },
+  { name: "Press Up Back of Feet on Quadril", equip: "High Chair", nivel: "Intermediário", tags: ["membros superiores","equilíbrio","high chair"] },
+
+  // ── WUNDA CHAIR BÁSICO ──
+  { name: "Spine Stretch Forward", equip: "Wunda Chair", nivel: "Básico", tags: ["coluna","flexibilidade","wunda chair"] },
+  { name: "Teaser on the Floor", equip: "Wunda Chair", nivel: "Básico", tags: ["core","equilíbrio","wunda chair"] },
+  { name: "Push Down", equip: "Wunda Chair", nivel: "Básico", tags: ["membros inferiores","core","wunda chair"] },
+  { name: "Pull Up", equip: "Wunda Chair", nivel: "Básico", tags: ["membros inferiores","core","wunda chair"] },
+  { name: "Mermaid Sit", equip: "Wunda Chair", nivel: "Básico", tags: ["coluna","rotação","wunda chair"] },
+  { name: "Teaser on the Top (1ª parte)", equip: "Wunda Chair", nivel: "Básico", tags: ["core","equilíbrio","wunda chair"] },
+
+  // ── WUNDA CHAIR INTERMEDIÁRIO ──
+  { name: "Footwork", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","postura","wunda chair"] },
+  { name: "Mat na Wunda — Hundred", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","respiração","wunda chair"] },
+  { name: "Mat na Wunda — Single Leg Stretch", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","membros inferiores","wunda chair"] },
+  { name: "Mat na Wunda — Double Leg Stretch", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","membros inferiores","wunda chair"] },
+  { name: "Mat na Wunda — Scissors", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","membros inferiores","wunda chair"] },
+  { name: "Mat na Wunda — Lower Lift", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","membros inferiores","wunda chair"] },
+  { name: "Mat na Wunda — Crisscross", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","rotação","wunda chair"] },
+  { name: "Pull Up", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","core","wunda chair"] },
+  { name: "Pumping One Arm", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","equilíbrio","wunda chair"] },
+  { name: "Swan", equip: "Wunda Chair", nivel: "Intermediário", tags: ["extensão","coluna","wunda chair"] },
+  { name: "Grasshopper", equip: "Wunda Chair", nivel: "Intermediário", tags: ["extensão","membros inferiores","wunda chair"] },
+  { name: "Standing Pumping", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","wunda chair"] },
+  { name: "Teaser", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","equilíbrio","wunda chair"] },
+  { name: "Frog on the Floor", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","core","wunda chair"] },
+  { name: "Frog Facing Chair", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","wunda chair"] },
+  { name: "Pull Up One Arm", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","equilíbrio","wunda chair"] },
+  { name: "Pull Up One Leg", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","wunda chair"] },
+  { name: "Pull Up One Arm + One Leg", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","wunda chair"] },
+  { name: "Front Control Balance", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","core","wunda chair"] },
+  { name: "Side Control Balance", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","core","wunda chair"] },
+  { name: "Tendon Stretch", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","pés","wunda chair"] },
+  { name: "Table Top", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","equilíbrio","wunda chair"] },
+  { name: "Frog Facing Out / Back", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","wunda chair"] },
+  { name: "Eagle", equip: "Wunda Chair", nivel: "Intermediário", tags: ["extensão","membros superiores","wunda chair"] },
+  { name: "Corkscrew", equip: "Wunda Chair", nivel: "Intermediário", tags: ["rotação","core","wunda chair"] },
+  { name: "Tic Toc", equip: "Wunda Chair", nivel: "Intermediário", tags: ["rotação","equilíbrio","wunda chair"] },
+  { name: "Backward Arm", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","postura","wunda chair"] },
+  { name: "Leg Pull Up", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","core","wunda chair"] },
+  { name: "Push Up", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","core","wunda chair"] },
+  { name: "Legs Pull Front / One Leg Press Front", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","wunda chair"] },
+  { name: "Legs Pull Side / One Leg Press Side", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","equilíbrio","wunda chair"] },
+  { name: "Legs Pull Back", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros inferiores","extensão","wunda chair"] },
+  { name: "Side Push Down", equip: "Wunda Chair", nivel: "Intermediário", tags: ["coluna","rotação","wunda chair"] },
+  { name: "Kneeling Mermaid", equip: "Wunda Chair", nivel: "Intermediário", tags: ["coluna","flexibilidade","wunda chair"] },
+  { name: "Fishing", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","core","wunda chair"] },
+  { name: "Twist", equip: "Wunda Chair", nivel: "Intermediário", tags: ["rotação","coluna","wunda chair"] },
+  { name: "Mountain Climbing", equip: "Wunda Chair", nivel: "Intermediário", tags: ["core","equilíbrio","wunda chair"] },
+  { name: "Push Ups 1 / 2 / 3 / 4", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","core","wunda chair"] },
+  { name: "Horse Back", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","core","wunda chair"] },
+  { name: "Kneeling Push Down", equip: "Wunda Chair", nivel: "Intermediário", tags: ["membros superiores","core","wunda chair"] },
+  { name: "Snake", equip: "Wunda Chair", nivel: "Intermediário", tags: ["rotação","coluna","wunda chair"] },
+  { name: "Half Star", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","extensão","wunda chair"] },
+  { name: "Star", equip: "Wunda Chair", nivel: "Intermediário", tags: ["equilíbrio","extensão","wunda chair"] },
+
+  // ── LADDER BARREL INTERMEDIÁRIO ──
+  { name: "Swan on the Barrel", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["extensão","coluna","ladder barrel"] },
+  { name: "Short Box — Round", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["coluna","core","ladder barrel"] },
+  { name: "Short Box — Flat", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["coluna","core","ladder barrel"] },
+  { name: "Short Box — Side", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["coluna","rotação","ladder barrel"] },
+  { name: "Short Box — Tree", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["coluna","flexibilidade","ladder barrel"] },
+  { name: "Ladder Stretches", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["flexibilidade","coluna","ladder barrel"] },
+  { name: "Side Sit Ups", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["core","coluna","ladder barrel"] },
+  { name: "Ballet Stretches", equip: "Ladder Barrel", nivel: "Intermediário", tags: ["flexibilidade","membros inferiores","ladder barrel"] },
+
+  // ── SPINE CORRECTOR ──
+  { name: "Leg Series — Leg Circle", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","core","spine corrector"] },
+  { name: "Leg Series — Walking", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","spine corrector"] },
+  { name: "Leg Series — Beats", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","spine corrector"] },
+  { name: "Leg Series — Scissors", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","spine corrector"] },
+  { name: "Leg Series — Bicycle", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","spine corrector"] },
+  { name: "Shoulder Bridge", equip: "Spine Corrector", nivel: "Básico", tags: ["membros inferiores","core","spine corrector"] },
+  { name: "Rolling In/Out", equip: "Spine Corrector", nivel: "Básico", tags: ["coluna","core","spine corrector"] },
+  { name: "Leg Circles on the Head", equip: "Spine Corrector", nivel: "Intermediário", tags: ["membros inferiores","core","spine corrector"] },
+  { name: "Teaser 1 e 2", equip: "Spine Corrector", nivel: "Intermediário", tags: ["core","equilíbrio","spine corrector"] },
+
+  // ── MAGIC CIRCLE ──
+  { name: "Magic Circle — Médio (em pé)", equip: "Magic Circle", nivel: "Básico", tags: ["membros inferiores","postura","magic circle"] },
+  { name: "Magic Circle — Baixo (em pé)", equip: "Magic Circle", nivel: "Básico", tags: ["membros inferiores","postura","magic circle"] },
+  { name: "Magic Circle — Alto (em pé)", equip: "Magic Circle", nivel: "Básico", tags: ["membros superiores","postura","magic circle"] },
+  { name: "Magic Circle — Quadril Lateral", equip: "Magic Circle", nivel: "Básico", tags: ["membros inferiores","magic circle"] },
+  { name: "Magic Circle — Head Side", equip: "Magic Circle", nivel: "Básico", tags: ["postura","magic circle"] },
+  { name: "Magic Circle — Head Front", equip: "Magic Circle", nivel: "Básico", tags: ["postura","magic circle"] },
+  { name: "Magic Circle — Head Back", equip: "Magic Circle", nivel: "Básico", tags: ["postura","magic circle"] },
+  { name: "Magic Circle — Pelvis", equip: "Magic Circle", nivel: "Básico", tags: ["membros inferiores","magic circle"] },
+  { name: "Magic Circle — Between the Thighs", equip: "Magic Circle", nivel: "Intermediário", tags: ["membros inferiores","magic circle"] },
+  { name: "Magic Circle — Between the Feet", equip: "Magic Circle", nivel: "Intermediário", tags: ["membros inferiores","pés","magic circle"] },
+  { name: "Magic Circle — Atrás / Chest Expansion", equip: "Magic Circle", nivel: "Intermediário", tags: ["membros superiores","postura","magic circle"] },
+
+  // ── ARM WEIGHTS ──
+  { name: "Biceps Front", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Biceps Side", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Biceps Curl", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Boxing", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Side", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Bug", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Zipper", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Shaving", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Forearm Curls", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","arm weights"] },
+  { name: "Chest Expansion", equip: "Arm Weights", nivel: "Básico", tags: ["membros superiores","postura","arm weights"] },
+  { name: "Arm Expansion", equip: "Arm Weights", nivel: "Intermediário", tags: ["membros superiores","arm weights"] },
+  { name: "Arm Circles", equip: "Arm Weights", nivel: "Intermediário", tags: ["membros superiores","arm weights"] },
+  { name: "Fencing", equip: "Arm Weights", nivel: "Intermediário", tags: ["membros superiores","equilíbrio","arm weights"] },
+
+  // ── ARM CHAIR ──
+  { name: "Arm Circles", equip: "Arm Chair", nivel: "Básico", tags: ["membros superiores","arm chair"] },
+  { name: "Boxing", equip: "Arm Chair", nivel: "Básico", tags: ["membros superiores","arm chair"] },
+  { name: "Hug", equip: "Arm Chair", nivel: "Básico", tags: ["membros superiores","arm chair"] },
+  { name: "Shaving", equip: "Arm Chair", nivel: "Básico", tags: ["membros superiores","arm chair"] },
+  { name: "Butterfly", equip: "Arm Chair", nivel: "Básico", tags: ["membros superiores","arm chair"] },
+  { name: "Rowing 3", equip: "Arm Chair", nivel: "Intermediário", tags: ["membros superiores","postura","arm chair"] },
+  { name: "Rowing 4", equip: "Arm Chair", nivel: "Intermediário", tags: ["membros superiores","postura","arm chair"] },
+  { name: "Sparkles", equip: "Arm Chair", nivel: "Intermediário", tags: ["membros superiores","arm chair"] },
+  { name: "Chest Expansion", equip: "Arm Chair", nivel: "Intermediário", tags: ["membros superiores","postura","arm chair"] },
+
+  // ── FOOT CORRECTOR ──
+  { name: "Toes", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Arches", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Heels", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Demi Point", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Massagem", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+
+  // ── TOE EXERCISE ──
+  { name: "Toe Exercise — Pé no Chão", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Toe Exercise — Heels", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Toe Exercise — Perna Estendida", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","membros inferiores","foot corrector"] },
+  { name: "Toe Exercise — Círculos", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+  { name: "Toe Exercise — Alternar Pés", equip: "Foot Corrector", nivel: "Básico", tags: ["pés","foot corrector"] },
+];
+
+// ── DERIVAR LISTAS DE FILTROS ──
+const ALL_LEVELS  = ["Todos", "Básico", "Intermediário", "Avançado"];
+const ALL_EQUIPS  = ["Todos", ...new Set(EXERCISES.map(e => e.equip))].sort((a,b) => a === "Todos" ? -1 : a.localeCompare(b,"pt-BR"));
+const ALL_TAGS    = [...new Set(EXERCISES.flatMap(e => e.tags))].filter(t =>
+  !["mat","reformer","cadillac","high chair","wunda chair","ladder barrel",
+    "spine corrector","magic circle","arm weights","arm chair","foot corrector","bean bag"].includes(t)
+).sort((a,b) => a.localeCompare(b,"pt-BR"));
+
+// ── STATE ──
+let selectedExercises = new Set();
+let planOrder = [];
+let activeLevel = "Todos";
+let activeEquip = "Todos";
+let activeTags  = new Set();
+let searchQuery = "";
+
+// ── BUILD FILTERS ──
+function buildFilters() {
+  buildChips("levelTabs", ALL_LEVELS, v => v === activeLevel, v => {
+    activeLevel = v; renderList(); refreshLevelChips();
+  });
+  buildChips("equipTabs", ALL_EQUIPS, v => v === activeEquip, v => {
+    activeEquip = v; renderList(); refreshEquipChips();
+  });
+  buildChips("tagChips", ALL_TAGS, v => activeTags.has(v), v => {
+    if (activeTags.has(v)) activeTags.delete(v); else activeTags.add(v);
+    renderList(); refreshTagChips();
+  }, true);
+}
+
+function buildChips(containerId, items, isActive, onClick, isTag = false) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = "";
+  items.forEach(v => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (isActive(v) ? (isTag ? " tag-active" : " active") : "");
+    btn.textContent = v;
+    btn.onclick = () => onClick(v);
+    c.appendChild(btn);
+  });
+}
+
+function refreshLevelChips() {
+  document.querySelectorAll("#levelTabs .chip").forEach((b,i) => {
+    b.className = "chip" + (ALL_LEVELS[i] === activeLevel ? " active" : "");
+  });
+}
+function refreshEquipChips() {
+  document.querySelectorAll("#equipTabs .chip").forEach((b,i) => {
+    b.className = "chip" + (ALL_EQUIPS[i] === activeEquip ? " active" : "");
+  });
+}
+function refreshTagChips() {
+  document.querySelectorAll("#tagChips .chip").forEach((b,i) => {
+    b.className = "chip" + (activeTags.has(ALL_TAGS[i]) ? " tag-active" : "");
+  });
+}
+
+// ── RENDER LIST ──
+function renderList() {
+  const container = document.getElementById("exerciseList");
+  const q = searchQuery.toLowerCase();
+
+  let filtered = EXERCISES.filter(e => {
+    const mLevel = activeLevel === "Todos" || e.nivel === activeLevel;
+    const mEquip = activeEquip === "Todos" || e.equip === activeEquip;
+    const mTags  = activeTags.size === 0 || [...activeTags].every(t => e.tags.includes(t));
+    const mSearch = e.name.toLowerCase().includes(q) || e.equip.toLowerCase().includes(q);
+    return mLevel && mEquip && mTags && mSearch;
+  });
+
+  filtered.sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="no-results">Nenhum exercício encontrado.</div>';
+    return;
+  }
+
+  // Group by equip+nivel
+  const groups = {};
+  filtered.forEach(e => {
+    const key = `${e.equip} — ${e.nivel}`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(e);
+  });
+
+  container.innerHTML = "";
+  Object.entries(groups).sort(([a],[b]) => a.localeCompare(b,"pt-BR")).forEach(([key, exs]) => {
+    const label = document.createElement("div");
+    label.className = "group-label";
+    label.textContent = key;
+    container.appendChild(label);
+
+    exs.forEach(ex => {
+      const uid = ex.equip + "||" + ex.nivel + "||" + ex.name;
+      const isSelected = selectedExercises.has(uid);
+      const item = document.createElement("div");
+      item.className = "exercise-item" + (isSelected ? " selected" : "");
+
+      // show tags excluding equip tags
+      const displayTags = ex.tags.filter(t =>
+        !["mat","reformer","cadillac","high chair","wunda chair","ladder barrel",
+          "spine corrector","magic circle","arm weights","arm chair","foot corrector"].includes(t)
+      );
+
+      item.innerHTML = `
+        <div class="ex-info">
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-tags">${displayTags.map(t => `<span class="ex-tag">${t}</span>`).join("")}</div>
+        </div>
+        <div class="check-icon">
+          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+            <path d="M1 3.5L3.5 6.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>`;
+      item.onclick = () => toggleExercise(uid, ex, item);
+      container.appendChild(item);
+    });
+  });
+}
+
+function toggleExercise(uid, ex, el) {
+  if (selectedExercises.has(uid)) {
+    selectedExercises.delete(uid);
+    el.classList.remove("selected");
+    planOrder = planOrder.filter(p => p.uid !== uid);
+  } else {
+    selectedExercises.add(uid);
+    el.classList.add("selected");
+    planOrder.push({ uid, name: ex.name, equip: ex.equip, nivel: ex.nivel });
+  }
+  updateBadge();
+}
+
+function updateBadge() {
+  const n = selectedExercises.size;
+  const badge = document.getElementById("badge");
+  badge.textContent = n + (n === 1 ? " selecionado" : " selecionados");
+  badge.classList.toggle("show", n > 0);
+  document.getElementById("confirmBtn").disabled = n === 0;
+  document.getElementById("clearSelBtn").disabled = n === 0;
+}
+
+function clearSelection() {
+  selectedExercises.clear();
+  planOrder = [];
+  renderList();
+  updateBadge();
+}
+
+document.getElementById("searchInput").addEventListener("input", e => {
+  searchQuery = e.target.value;
+  renderList();
+});
+
+// ── NAVIGATION ──
+function goToPage2() {
+  renderPlan();
+  document.getElementById("page1").classList.add("hidden");
+  document.getElementById("page2").classList.add("active");
+}
+function goBack() {
+  document.getElementById("page1").classList.remove("hidden");
+  document.getElementById("page2").classList.remove("active");
+}
+
+// ── RENDER PLAN ──
+function renderPlan() {
+  const container = document.getElementById("planList");
+  const count = document.getElementById("planCount");
+  count.textContent = planOrder.length + (planOrder.length === 1 ? " exercício" : " exercícios");
+
+  if (planOrder.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🌿</div>
+        <p>Nenhum exercício adicionado.<br>Volte e selecione alguns.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = "";
+  planOrder.forEach((p, i) => {
+    const item = document.createElement("div");
+    item.className = "plan-item";
+    item.dataset.index = i;
+    item.draggable = true;
+    item.innerHTML = `
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="plan-num">${i+1}</div>
+      <div class="plan-info">
+        <div class="plan-name">${p.name}</div>
+        <div class="plan-meta">${p.equip} · ${p.nivel}</div>
+      </div>
+      <button class="delete-btn" onclick="removeExercise(${i})">×</button>`;
+    setupDrag(item, i);
+    container.appendChild(item);
+  });
+}
+
+function removeExercise(idx) {
+  const { uid } = planOrder[idx];
+  planOrder.splice(idx, 1);
+  selectedExercises.delete(uid);
+  updateBadge();
+  renderPlan();
+  renderList();
+}
+
+function clearAll() {
+  if (!planOrder.length) return;
+  if (!confirm("Limpar toda a lista?")) return;
+  planOrder = [];
+  selectedExercises.clear();
+  updateBadge();
+  renderPlan();
+  renderList();
+}
+
+// ── DRAG ──
+let dragSrcIdx = null;
+
+function setupDrag(item, idx) {
+  item.addEventListener("dragstart", e => {
+    dragSrcIdx = idx;
+    item.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+  });
+  item.addEventListener("dragend", () => item.classList.remove("dragging"));
+  item.addEventListener("dragover", e => {
+    e.preventDefault();
+    if (dragSrcIdx !== null && dragSrcIdx !== idx) {
+      [planOrder[dragSrcIdx], planOrder[idx]] = [planOrder[idx], planOrder[dragSrcIdx]];
+      dragSrcIdx = idx;
+      renderPlan();
+    }
+  });
+
+  const handle = item.querySelector(".drag-handle");
+  handle.addEventListener("touchstart", e => {
+    dragSrcIdx = idx;
+    item.classList.add("dragging");
+  }, { passive: true });
+
+  handle.addEventListener("touchmove", e => {
+    e.preventDefault();
+    const y = e.touches[0].clientY;
+    const items = [...document.querySelectorAll(".plan-item:not(.dragging)")];
+    for (let el of items) {
+      const rect = el.getBoundingClientRect();
+      if (y < rect.top + rect.height / 2) {
+        const ti = parseInt(el.dataset.index);
+        if (ti !== dragSrcIdx) {
+          [planOrder[dragSrcIdx], planOrder[ti]] = [planOrder[ti], planOrder[dragSrcIdx]];
+          dragSrcIdx = ti;
+          renderPlan();
+        }
+        break;
+      }
+    }
+  }, { passive: false });
+
+  handle.addEventListener("touchend", () => {
+    item.classList.remove("dragging");
+    renderPlan();
+  });
+}
+
+// ── SHARE ──
+function shareList() {
+  if (!planOrder.length) return;
+  const text = "🌿 Aula de Pilates\n\n" +
+    planOrder.map((p, i) => `${i+1}. ${p.name}  (${p.equip} · ${p.nivel})`).join("\n");
+
+  if (navigator.share) {
+    navigator.share({ title: "Aula de Pilates", text });
+  } else {
+    navigator.clipboard.writeText(text).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    });
+    alert("Lista copiada!");
+  }
+}
+
+// ── INIT ──
+buildFilters();
+renderList();
+</script>
+</body>
+</html>
